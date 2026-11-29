@@ -1,78 +1,86 @@
 /**
  * CareSync Hospital Management System (HMS)
- * Multi-Screen State Navigator & LocalStorage Controller
+ * Clean State Controller & Firebase Auth / LocalStorage State Machine
  */
 
-// ================= 1. DATABASE & INITIAL SEEDER =================
-const SEED_DATA = {
-  users: [
-    { id: 'u1', name: 'Dr. Rafiqul Islam', email: 'admin@caresync.com', role: 'admin', phone: '+8801711000001' },
-    { id: 'u2', name: 'Dr. Farhana Yasmin', email: 'doctor@caresync.com', role: 'doctor', phone: '+8801711000002' },
-    { id: 'u3', name: 'Dr. Mahbubur Rahman', email: 'mahbub@caresync.com', role: 'doctor', phone: '+8801711000003' },
-    { id: 'u4', name: 'Tanvir Ahmed', email: 'patient@caresync.com', role: 'patient', phone: '+8801711223344', age: 32, gender: 'Male', bloodGroup: 'A+' }
-  ],
-  doctors: [
-    { 
-      id: 'doc1', 
-      userId: 'u2', 
-      name: 'Dr. Farhana Yasmin', 
-      department: 'Cardiology', 
-      degree: 'MBBS, FCPS (Cardiology), FACC', 
-      fee: 1200, 
-      chamberRoom: 'Chamber 302, Level 3', 
-      active: true,
-      timeSlots: ['05:00 PM', '05:30 PM', '06:00 PM', '06:30 PM', '07:00 PM'] 
-    },
-    { 
-      id: 'doc2', 
-      userId: 'u3', 
-      name: 'Dr. Mahbubur Rahman', 
-      department: 'Medicine', 
-      degree: 'MBBS, FCPS (Medicine), MACP (USA)', 
-      fee: 1000, 
-      chamberRoom: 'Chamber 205, Level 2', 
-      active: true,
-      timeSlots: ['06:00 PM', '06:30 PM', '07:00 PM', '07:30 PM', '08:00 PM'] 
-    }
-  ],
-  appointments: [
-    {
-      id: 'apt-101',
-      patientId: 'u4',
-      patientName: 'Tanvir Ahmed',
-      doctorId: 'doc1',
-      doctorName: 'Dr. Farhana Yasmin',
-      department: 'Cardiology',
-      date: '2026-11-10',
-      timeSlot: '05:30 PM',
-      reason: 'Frequent palpitation & mild chest tightness',
-      status: 'Upcoming',
-      paymentStatus: 'Paid',
-      fee: 1200
-    }
-  ],
-  prescriptions: [],
-  transactions: [
-    {
-      id: 'trx-901',
-      appointmentId: 'apt-101',
-      patientId: 'u4',
-      patientName: 'Tanvir Ahmed',
-      amount: 1200,
-      method: 'bKash',
-      trxId: 'BKASH88392019',
-      timestamp: '2026-11-08 10:15 AM',
-      status: 'Success'
-    }
-  ]
-};
+// ================= 1. LOCAL DATABASE SEEDER =================
+const SEED_USERS = [
+  { id: 'u1', name: 'Dr. Rafiqul Islam', email: 'admin@caresync.com', role: 'admin', phone: '+8801711000001' },
+  { id: 'u2', name: 'Dr. Farhana Yasmin', email: 'doctor@caresync.com', role: 'doctor', phone: '+8801711000002' },
+  { id: 'u3', name: 'Dr. Mahbubur Rahman', email: 'mahbub@caresync.com', role: 'doctor', phone: '+8801711000003' },
+  { id: 'u4', name: 'Tanvir Ahmed', email: 'patient@caresync.com', role: 'patient', phone: '+8801711223344', age: 32, gender: 'Male', bloodGroup: 'A+' }
+];
+
+const SEED_DOCTORS = [
+  { 
+    id: 'doc1', 
+    userId: 'u2', 
+    name: 'Dr. Farhana Yasmin', 
+    department: 'Cardiology', 
+    degree: 'MBBS, FCPS (Cardiology), FACC', 
+    fee: 1200, 
+    chamberRoom: 'Chamber 302, Level 3', 
+    active: true,
+    timeSlots: ['05:00 PM', '05:30 PM', '06:00 PM', '06:30 PM', '07:00 PM'] 
+  },
+  { 
+    id: 'doc2', 
+    userId: 'u3', 
+    name: 'Dr. Mahbubur Rahman', 
+    department: 'Medicine', 
+    degree: 'MBBS, FCPS (Medicine), MACP (USA)', 
+    fee: 1000, 
+    chamberRoom: 'Chamber 205, Level 2', 
+    active: true,
+    timeSlots: ['06:00 PM', '06:30 PM', '07:00 PM', '07:30 PM', '08:00 PM'] 
+  }
+];
+
+let currentUser = null;
 
 function initDatabase() {
-  if (!localStorage.getItem('hms_users')) localStorage.setItem('hms_users', JSON.stringify(SEED_DATA.users));
-  if (!localStorage.getItem('hms_doctors')) localStorage.setItem('hms_doctors', JSON.stringify(SEED_DATA.doctors));
-  if (!localStorage.getItem('hms_appointments')) localStorage.setItem('hms_appointments', JSON.stringify(SEED_DATA.appointments));
-  if (!localStorage.getItem('hms_prescriptions')) localStorage.setItem('hms_prescriptions', JSON.stringify(SEED_DATA.prescriptions));
-  if (!localStorage.getItem('hms_transactions')) localStorage.setItem('hms_transactions', JSON.stringify(SEED_DATA.transactions));
+  if (!localStorage.getItem('hms_doctors')) {
+    localStorage.setItem('hms_doctors', JSON.stringify(SEED_DOCTORS));
+  }
+  if (!localStorage.getItem('hms_users')) {
+    localStorage.setItem('hms_users', JSON.stringify(SEED_USERS));
+  }
+  if (!localStorage.getItem('hms_appointments')) {
+    localStorage.setItem('hms_appointments', JSON.stringify([
+      {
+        id: 'apt-101',
+        patientId: 'u4',
+        patientName: 'Tanvir Ahmed',
+        doctorId: 'doc1',
+        doctorName: 'Dr. Farhana Yasmin',
+        department: 'Cardiology',
+        date: '2026-11-10',
+        timeSlot: '05:30 PM',
+        reason: 'Frequent palpitation & mild chest tightness',
+        status: 'Upcoming',
+        paymentStatus: 'Paid',
+        fee: 1200
+      }
+    ]));
+  }
+  if (!localStorage.getItem('hms_prescriptions')) {
+    localStorage.setItem('hms_prescriptions', JSON.stringify([]));
+  }
+  if (!localStorage.getItem('hms_transactions')) {
+    localStorage.setItem('hms_transactions', JSON.stringify([
+      {
+        id: 'trx-901',
+        appointmentId: 'apt-101',
+        patientId: 'u4',
+        patientName: 'Tanvir Ahmed',
+        amount: 1200,
+        method: 'bKash',
+        trxId: 'BKASH88392019',
+        timestamp: '2026-11-08 10:15 AM',
+        status: 'Success'
+      }
+    ]));
+  }
 }
 
 const DB = {
@@ -80,52 +88,78 @@ const DB = {
   set: (key, data) => localStorage.setItem(`hms_${key}`, JSON.stringify(data))
 };
 
-// ================= 2. PAGE NAVIGATION STATE =================
-let currentUser = null;
-
-// Screen Switcher: welcomeScreen | loginScreen | doctorScreen | patientScreen | adminScreen
+// ================= SCREEN NAVIGATION =================
 function showScreen(screenId) {
   document.querySelectorAll('.app-screen').forEach(s => s.classList.add('hidden'));
   const target = document.getElementById(screenId);
   if (target) target.classList.remove('hidden');
   window.scrollTo(0, 0);
 
-  // Update Navigation Bar
   const navGuest = document.getElementById('navGuestArea');
   const navUser = document.getElementById('navUserArea');
 
-  if (currentUser) {
+  if (currentUser && navGuest && navUser) {
     navGuest.classList.add('hidden');
     navUser.classList.remove('hidden');
-    document.getElementById('navUserName').innerText = currentUser.name;
-    document.getElementById('navUserRole').innerText = currentUser.role.toUpperCase();
-  } else {
+    const nameEl = document.getElementById('navUserName');
+    const roleEl = document.getElementById('navUserRole');
+    if (nameEl) nameEl.innerText = currentUser.name;
+    if (roleEl) roleEl.innerText = currentUser.role.toUpperCase();
+  } else if (navGuest && navUser) {
     navGuest.classList.remove('hidden');
     navUser.classList.add('hidden');
   }
 }
 
-// 1-Click Fast Login
+// ================= AUTHENTICATION (FIREBASE & DEMO) =================
+function handleFirebaseLogin(e) {
+  e.preventDefault();
+  const emailInput = document.getElementById('loginEmail');
+  const passwordInput = document.getElementById('loginPassword');
+  if (!emailInput || !passwordInput) return;
+
+  const email = emailInput.value;
+  const password = passwordInput.value;
+
+  // Sign in using Firebase Authentication
+  auth.signInWithEmailAndPassword(email, password)
+    .then((userCredential) => {
+      const firebaseUser = userCredential.user;
+      console.log("✅ Firebase Auth Success:", firebaseUser.email);
+      
+      const users = DB.get('users');
+      currentUser = users.find(u => u.email === email) || {
+        id: firebaseUser.uid,
+        name: firebaseUser.email.split('@')[0],
+        email: firebaseUser.email,
+        role: email.includes('admin') ? 'admin' : email.includes('doctor') ? 'doctor' : 'patient',
+        phone: '+8801700000000',
+        age: 30,
+        gender: 'Male',
+        bloodGroup: 'A+'
+      };
+
+      routeUserToPortal();
+    })
+    .catch((error) => {
+      alert("❌ Authentication Failed: " + error.message);
+    });
+}
+
 function directLogin(role) {
   const users = DB.get('users');
   currentUser = users.find(u => u.role === role) || users[0];
   routeUserToPortal();
 }
 
-// Form Login
-function handleFormLogin(e) {
-  e.preventDefault();
-  const role = document.getElementById('loginRole').value;
-  directLogin(role);
-}
-
-// Logout back to Welcome Screen
 function handleLogout() {
+  if (typeof auth !== 'undefined' && auth.signOut) {
+    auth.signOut().catch(() => {});
+  }
   currentUser = null;
   showScreen('welcomeScreen');
 }
 
-// Route to correct portal based on role
 function routeUserToPortal() {
   if (!currentUser) {
     showScreen('loginScreen');
@@ -144,21 +178,28 @@ function routeUserToPortal() {
   }
 }
 
-// ================= 3. DOCTOR PORTAL =================
+// ================= DOCTOR PORTAL =================
 function renderDoctorDashboard() {
   const doctors = DB.get('doctors');
   const doc = doctors.find(d => d.userId === currentUser.id) || doctors[0];
+  if (!doc) return;
 
-  document.getElementById('docProfileName').innerText = doc.name;
-  document.getElementById('docProfileSpecialty').innerText = `${doc.degree} • ${doc.chamberRoom}`;
+  const nameEl = document.getElementById('docProfileName');
+  const specEl = document.getElementById('docProfileSpecialty');
+  const countEl = document.getElementById('docQueueCount');
 
-  const appointments = DB.get('appointments').filter(a => a.doctorId === doc.id);
-  document.getElementById('docQueueCount').innerText = appointments.length;
+  if (nameEl) nameEl.innerText = doc.name;
+  if (specEl) specEl.innerText = `${doc.degree} • ${doc.chamberRoom}`;
+
+  const appointments = DB.get('appointments');
+  const docAppointments = appointments.filter(a => a.doctorId === doc.id);
+  if (countEl) countEl.innerText = docAppointments.length;
 
   const tbody = document.getElementById('doctorQueueTableBody');
+  if (!tbody) return;
   tbody.innerHTML = '';
 
-  appointments.forEach((apt, index) => {
+  docAppointments.forEach((apt, index) => {
     const tr = document.createElement('tr');
     tr.className = 'hover:bg-slate-50 transition';
 
@@ -203,62 +244,78 @@ function viewPatientHistory(patientId) {
   const users = DB.get('users');
   const patient = users.find(u => u.id === patientId) || { name: 'Patient Record', age: '32', bloodGroup: 'A+', phone: '+8801700000000' };
 
-  document.getElementById('historyPatientName').innerText = `Record for: ${patient.name}`;
-  document.getElementById('historyPatientCard').innerHTML = `
-    <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Age</span><span class="font-semibold text-slate-800">${patient.age || '32'} Yrs</span></div>
-    <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Blood Group</span><span class="font-bold text-rose-600">${patient.bloodGroup || 'A+'}</span></div>
-    <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Contact</span><span class="font-semibold text-slate-800">${patient.phone}</span></div>
-    <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Record ID</span><span class="font-mono text-slate-600">${patient.id}</span></div>
-  `;
+  const nameEl = document.getElementById('historyPatientName');
+  const cardEl = document.getElementById('historyPatientCard');
+  if (nameEl) nameEl.innerText = `Record for: ${patient.name}`;
+  if (cardEl) {
+    cardEl.innerHTML = `
+      <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Age</span><span class="font-semibold text-slate-800">${patient.age || '32'} Yrs</span></div>
+      <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Blood Group</span><span class="font-bold text-rose-600">${patient.bloodGroup || 'A+'}</span></div>
+      <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Contact</span><span class="font-semibold text-slate-800">${patient.phone}</span></div>
+      <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Record ID</span><span class="font-mono text-slate-600">${patient.id}</span></div>
+    `;
+  }
 
   const prescriptions = DB.get('prescriptions').filter(p => p.patientId === patientId);
   const timeline = document.getElementById('historyTimeline');
-  timeline.innerHTML = '';
+  if (timeline) {
+    timeline.innerHTML = '';
 
-  if (prescriptions.length === 0) {
-    timeline.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No previous prescriptions recorded.</p>`;
-  } else {
-    prescriptions.forEach((rx, index) => {
-      const rxCard = document.createElement('div');
-      rxCard.className = 'border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-2';
-      const medicinesList = rx.medicines.map(m => `<span class="inline-block bg-white border border-slate-200 text-slate-700 px-2 py-0.5 rounded text-[11px] mr-1 mb-1 font-medium">${m.name} (${m.dose})</span>`).join('');
+    if (prescriptions.length === 0) {
+      timeline.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No previous prescriptions recorded.</p>`;
+    } else {
+      prescriptions.forEach((rx, index) => {
+        const rxCard = document.createElement('div');
+        rxCard.className = 'border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-2';
+        const medicinesList = rx.medicines.map(m => `<span class="inline-block bg-white border border-slate-200 text-slate-700 px-2 py-0.5 rounded text-[11px] mr-1 mb-1 font-medium">${m.name} (${m.dose})</span>`).join('');
 
-      rxCard.innerHTML = `
-        <div class="flex justify-between items-start border-b border-slate-200/60 pb-2">
-          <div>
-            <span class="text-xs font-bold text-slate-800">Visit #${prescriptions.length - index} • ${rx.date}</span>
-            <p class="text-[11px] text-slate-500">Doctor: ${rx.doctorName}</p>
+        rxCard.innerHTML = `
+          <div class="flex justify-between items-start border-b border-slate-200/60 pb-2">
+            <div>
+              <span class="text-xs font-bold text-slate-800">Visit #${prescriptions.length - index} • ${rx.date}</span>
+              <p class="text-[11px] text-slate-500">Doctor: ${rx.doctorName}</p>
+            </div>
+            <div class="text-right text-[11px] text-slate-500 font-mono">BP: ${rx.vitals.bp} | Pulse: ${rx.vitals.pulse} bpm</div>
           </div>
-          <div class="text-right text-[11px] text-slate-500 font-mono">BP: ${rx.vitals.bp} | Pulse: ${rx.vitals.pulse} bpm</div>
-        </div>
-        <div><p class="text-xs font-semibold text-slate-700"><span class="text-slate-400 font-normal">Diagnosis:</span> ${rx.diagnosis}</p></div>
-        <div>${medicinesList}</div>
-      `;
-      timeline.appendChild(rxCard);
-    });
+          <div><p class="text-xs font-semibold text-slate-700"><span class="text-slate-400 font-normal">Diagnosis:</span> ${rx.diagnosis}</p></div>
+          <div>${medicinesList}</div>
+        `;
+        timeline.appendChild(rxCard);
+      });
+    }
   }
 
-  document.getElementById('historyModal').classList.remove('hidden');
+  const modal = document.getElementById('historyModal');
+  if (modal) modal.classList.remove('hidden');
 }
 
 function openPrescriptionModal(aptId) {
   const apt = DB.get('appointments').find(a => a.id === aptId);
   if (!apt) return;
 
-  document.getElementById('prescAppointmentId').value = apt.id;
-  document.getElementById('prescPatientId').value = apt.patientId;
-  document.getElementById('prescPatientHeader').innerText = `Patient: ${apt.patientName} • Reason: ${apt.reason}`;
+  const aptIdEl = document.getElementById('prescAppointmentId');
+  const patIdEl = document.getElementById('prescPatientId');
+  const headerEl = document.getElementById('prescPatientHeader');
 
-  document.getElementById('prescriptionForm').reset();
+  if (aptIdEl) aptIdEl.value = apt.id;
+  if (patIdEl) patIdEl.value = apt.patientId;
+  if (headerEl) headerEl.innerText = `Patient: ${apt.patientName} • Reason: ${apt.reason}`;
+
+  const form = document.getElementById('prescriptionForm');
+  if (form) form.reset();
   const container = document.getElementById('medicineRowsContainer');
-  container.innerHTML = '';
-  addMedicineRow();
+  if (container) {
+    container.innerHTML = '';
+    addMedicineRow();
+  }
 
-  document.getElementById('prescriptionModal').classList.remove('hidden');
+  const modal = document.getElementById('prescriptionModal');
+  if (modal) modal.classList.remove('hidden');
 }
 
 function addMedicineRow() {
   const container = document.getElementById('medicineRowsContainer');
+  if (!container) return;
   const div = document.createElement('div');
   div.className = 'grid grid-cols-12 gap-2 items-center';
   div.innerHTML = `
@@ -272,21 +329,35 @@ function addMedicineRow() {
 
 function handleSavePrescription(e) {
   e.preventDefault();
-  const aptId = document.getElementById('prescAppointmentId').value;
+  const aptIdEl = document.getElementById('prescAppointmentId');
+  if (!aptIdEl) return;
+  const aptId = aptIdEl.value;
   const apt = DB.get('appointments').find(a => a.id === aptId);
+  if (!apt) return;
 
   const medRows = document.querySelectorAll('#medicineRowsContainer > div');
   const medicines = [];
   medRows.forEach(row => {
-    medicines.push({
-      name: row.querySelector('.med-name').value,
-      dose: row.querySelector('.med-dose').value,
-      duration: row.querySelector('.med-duration').value
-    });
+    const nameInput = row.querySelector('.med-name');
+    const doseInput = row.querySelector('.med-dose');
+    const durInput = row.querySelector('.med-duration');
+    if (nameInput && doseInput && durInput) {
+      medicines.push({
+        name: nameInput.value,
+        dose: doseInput.value,
+        duration: durInput.value
+      });
+    }
   });
 
+  const bpInput = document.getElementById('vitalsBp');
+  const pulseInput = document.getElementById('vitalsPulse');
+  const weightInput = document.getElementById('vitalsWeight');
+  const diagInput = document.getElementById('prescDiagnosis');
+  const adviceInput = document.getElementById('prescAdvice');
+
   const prescriptions = DB.get('prescriptions');
-  prescriptions.push({
+  const newRx = {
     id: 'rx_' + Date.now(),
     appointmentId: aptId,
     patientId: apt.patientId,
@@ -295,15 +366,22 @@ function handleSavePrescription(e) {
     doctorName: apt.doctorName,
     date: new Date().toISOString().split('T')[0],
     vitals: {
-      bp: document.getElementById('vitalsBp').value,
-      pulse: document.getElementById('vitalsPulse').value,
-      weight: document.getElementById('vitalsWeight').value
+      bp: bpInput ? bpInput.value : '120/80',
+      pulse: pulseInput ? pulseInput.value : '75',
+      weight: weightInput ? weightInput.value : '70'
     },
-    diagnosis: document.getElementById('prescDiagnosis').value,
+    diagnosis: diagInput ? diagInput.value : 'General Checkup',
     medicines: medicines,
-    advice: document.getElementById('prescAdvice').value
-  });
+    advice: adviceInput ? adviceInput.value : ''
+  };
+
+  prescriptions.push(newRx);
   DB.set('prescriptions', prescriptions);
+
+  // Sync to Cloud Firestore if db is available
+  if (typeof db !== 'undefined') {
+    db.collection('prescriptions').add(newRx).catch(err => console.log('Firestore write error:', err));
+  }
 
   const appointments = DB.get('appointments');
   const targetApt = appointments.find(a => a.id === aptId);
@@ -314,10 +392,13 @@ function handleSavePrescription(e) {
   renderDoctorDashboard();
 }
 
-// ================= 4. PATIENT PORTAL =================
+// ================= PATIENT PORTAL =================
 function renderPatientDashboard() {
-  document.getElementById('patProfileName').innerText = currentUser.name;
-  document.getElementById('patProfileDetails').innerText = `Age: ${currentUser.age || 32} • Gender: ${currentUser.gender || 'Male'} • Blood Group: ${currentUser.bloodGroup || 'A+'} • Phone: ${currentUser.phone}`;
+  const nameEl = document.getElementById('patProfileName');
+  const detailsEl = document.getElementById('patProfileDetails');
+
+  if (nameEl) nameEl.innerText = currentUser.name;
+  if (detailsEl) detailsEl.innerText = `Age: ${currentUser.age || 32} • Gender: ${currentUser.gender || 'Male'} • Blood Group: ${currentUser.bloodGroup || 'A+'} • Phone: ${currentUser.phone}`;
 
   renderPatientAppointments();
   renderPatientDoctorList();
@@ -326,6 +407,7 @@ function renderPatientDashboard() {
 function renderPatientAppointments() {
   const appointments = DB.get('appointments').filter(a => a.patientId === currentUser.id);
   const tbody = document.getElementById('patientAppointmentsTableBody');
+  if (!tbody) return;
   tbody.innerHTML = '';
 
   if (appointments.length === 0) {
@@ -363,14 +445,18 @@ function renderPatientAppointments() {
 }
 
 function renderPatientDoctorList() {
-  const specialty = document.getElementById('filterSpecialty').value;
-  const search = document.getElementById('searchDoctorInput').value.toLowerCase();
+  const specialtyEl = document.getElementById('filterSpecialty');
+  const searchEl = document.getElementById('searchDoctorInput');
+  const specialty = specialtyEl ? specialtyEl.value : 'ALL';
+  const search = searchEl ? searchEl.value.toLowerCase() : '';
+
   let doctors = DB.get('doctors').filter(d => d.active);
 
   if (specialty !== 'ALL') doctors = doctors.filter(d => d.department === specialty);
   if (search) doctors = doctors.filter(d => d.name.toLowerCase().includes(search));
 
   const grid = document.getElementById('patientDoctorsGrid');
+  if (!grid) return;
   grid.innerHTML = '';
 
   doctors.forEach(doc => {
@@ -395,37 +481,52 @@ function renderPatientDoctorList() {
 }
 
 function scrollToDoctorList() {
-  document.getElementById('doctorDirectorySection').scrollIntoView({ behavior: 'smooth' });
+  const section = document.getElementById('doctorDirectorySection');
+  if (section) section.scrollIntoView({ behavior: 'smooth' });
 }
 
-// ================= 5. BOOKING & PAYMENT =================
+// ================= BOOKING & PAYMENT =================
 function openBookingModal(doctorId) {
   const doc = DB.get('doctors').find(d => d.id === doctorId);
   if (!doc) return;
 
-  document.getElementById('bookDoctorId').value = doc.id;
-  document.getElementById('bookDoctorName').value = `${doc.name} (${doc.department}) - Fee: ৳${doc.fee}`;
+  const docIdEl = document.getElementById('bookDoctorId');
+  const docNameEl = document.getElementById('bookDoctorName');
+  const dateEl = document.getElementById('bookDate');
+
+  if (docIdEl) docIdEl.value = doc.id;
+  if (docNameEl) docNameEl.value = `${doc.name} (${doc.department}) - Fee: ৳${doc.fee}`;
 
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
-  document.getElementById('bookDate').value = tomorrow.toISOString().split('T')[0];
+  if (dateEl) dateEl.value = tomorrow.toISOString().split('T')[0];
 
   const slotSelect = document.getElementById('bookTimeSlot');
-  slotSelect.innerHTML = '';
-  doc.timeSlots.forEach(slot => {
-    const opt = document.createElement('option');
-    opt.value = slot;
-    opt.innerText = slot;
-    slotSelect.appendChild(opt);
-  });
+  if (slotSelect) {
+    slotSelect.innerHTML = '';
+    doc.timeSlots.forEach(slot => {
+      const opt = document.createElement('option');
+      opt.value = slot;
+      opt.innerText = slot;
+      slotSelect.appendChild(opt);
+    });
+  }
 
-  document.getElementById('bookingModal').classList.remove('hidden');
+  const modal = document.getElementById('bookingModal');
+  if (modal) modal.classList.remove('hidden');
 }
 
 function handleBookAppointment(e) {
   e.preventDefault();
-  const docId = document.getElementById('bookDoctorId').value;
+  const docIdEl = document.getElementById('bookDoctorId');
+  if (!docIdEl) return;
+  const docId = docIdEl.value;
   const doc = DB.get('doctors').find(d => d.id === docId);
+  if (!doc) return;
+
+  const dateEl = document.getElementById('bookDate');
+  const slotEl = document.getElementById('bookTimeSlot');
+  const reasonEl = document.getElementById('bookReason');
 
   const appointments = DB.get('appointments');
   const newAppointment = {
@@ -435,9 +536,9 @@ function handleBookAppointment(e) {
     doctorId: doc.id,
     doctorName: doc.name,
     department: doc.department,
-    date: document.getElementById('bookDate').value,
-    timeSlot: document.getElementById('bookTimeSlot').value,
-    reason: document.getElementById('bookReason').value,
+    date: dateEl ? dateEl.value : '2026-11-10',
+    timeSlot: slotEl ? slotEl.value : '05:00 PM',
+    reason: reasonEl ? reasonEl.value : 'Checkup',
     status: 'Upcoming',
     paymentStatus: 'Unpaid',
     fee: doc.fee
@@ -445,6 +546,12 @@ function handleBookAppointment(e) {
 
   appointments.push(newAppointment);
   DB.set('appointments', appointments);
+
+  // Sync to Cloud Firestore if db is available
+  if (typeof db !== 'undefined') {
+    db.collection('appointments').add(newAppointment).catch(err => console.log('Firestore write error:', err));
+  }
+
   closeModal('bookingModal');
   renderPatientAppointments();
   openMfsPayment(newAppointment.id);
@@ -458,11 +565,13 @@ function openMfsPayment(appointmentId) {
   if (!apt) return;
   currentPaymentAppointment = apt;
   showMfsStep1();
-  document.getElementById('mfsModal').classList.remove('hidden');
+  const modal = document.getElementById('mfsModal');
+  if (modal) modal.classList.remove('hidden');
 }
 
 function showMfsStep1() {
   const container = document.getElementById('mfsModalContainer');
+  if (!container) return;
   const isBkash = selectedMfsMethod === 'bKash';
   const headerBg = isBkash ? 'bg-pink-600' : 'bg-orange-600';
 
@@ -488,6 +597,7 @@ function showMfsStep1() {
 
 function showMfsStep2() {
   const container = document.getElementById('mfsModalContainer');
+  if (!container) return;
   const isBkash = selectedMfsMethod === 'bKash';
   const headerBg = isBkash ? 'bg-pink-600' : 'bg-orange-600';
 
@@ -509,6 +619,7 @@ function showMfsStep2() {
 
 function showMfsStep3() {
   const container = document.getElementById('mfsModalContainer');
+  if (!container) return;
   const isBkash = selectedMfsMethod === 'bKash';
   const headerBg = isBkash ? 'bg-pink-600' : 'bg-orange-600';
 
@@ -533,7 +644,7 @@ function finalizeMfsPayment() {
 
   const transactions = DB.get('transactions');
   const randomTrx = `${selectedMfsMethod.toUpperCase()}${Math.floor(10000000 + Math.random() * 90000000)}`;
-  transactions.unshift({
+  const newTrx = {
     id: 'trx-' + Date.now(),
     appointmentId: apt.id,
     patientId: apt.patientId,
@@ -543,14 +654,20 @@ function finalizeMfsPayment() {
     trxId: randomTrx,
     timestamp: new Date().toLocaleString(),
     status: 'Success'
-  });
+  };
+  transactions.unshift(newTrx);
   DB.set('transactions', transactions);
+
+  // Sync transaction to Cloud Firestore if db is available
+  if (typeof db !== 'undefined') {
+    db.collection('transactions').add(newTrx).catch(err => console.log('Firestore write error:', err));
+  }
 
   closeModal('mfsModal');
   renderPatientAppointments();
 }
 
-// ================= 6. ADMIN PORTAL =================
+// ================= ADMIN PORTAL =================
 function renderAdminDashboard() {
   const patients = DB.get('users').filter(u => u.role === 'patient');
   const doctors = DB.get('doctors');
@@ -559,10 +676,15 @@ function renderAdminDashboard() {
 
   const totalRevenue = transactions.reduce((sum, t) => sum + Number(t.amount || 0), 0);
 
-  document.getElementById('statTotalPatients').innerText = patients.length;
-  document.getElementById('statTotalDoctors').innerText = doctors.filter(d => d.active).length;
-  document.getElementById('statTodayAppointments').innerText = appointments.length;
-  document.getElementById('statTotalRevenue').innerText = `৳ ${totalRevenue.toLocaleString()}`;
+  const pEl = document.getElementById('statTotalPatients');
+  const dEl = document.getElementById('statTotalDoctors');
+  const aEl = document.getElementById('statTodayAppointments');
+  const rEl = document.getElementById('statTotalRevenue');
+
+  if (pEl) pEl.innerText = patients.length;
+  if (dEl) dEl.innerText = doctors.filter(d => d.active).length;
+  if (aEl) aEl.innerText = appointments.length;
+  if (rEl) rEl.innerText = `৳ ${totalRevenue.toLocaleString()}`;
 
   renderAdminDoctorsList();
   renderAdminLedger();
@@ -571,6 +693,7 @@ function renderAdminDashboard() {
 function renderAdminDoctorsList() {
   const doctors = DB.get('doctors');
   const tbody = document.getElementById('adminDoctorsTableBody');
+  if (!tbody) return;
   tbody.innerHTML = '';
 
   doctors.forEach(doc => {
@@ -601,22 +724,30 @@ function toggleDoctorStatus(docId) {
 }
 
 function openDoctorModal() {
-  document.getElementById('doctorForm').reset();
-  document.getElementById('doctorModal').classList.remove('hidden');
+  const form = document.getElementById('doctorForm');
+  if (form) form.reset();
+  const modal = document.getElementById('doctorModal');
+  if (modal) modal.classList.remove('hidden');
 }
 
 function handleSaveDoctor(e) {
   e.preventDefault();
+  const nameInput = document.getElementById('docFormName');
+  const deptInput = document.getElementById('docFormDept');
+  const feeInput = document.getElementById('docFormFee');
+  const degreeInput = document.getElementById('docFormDegree');
+  const roomInput = document.getElementById('docFormRoom');
+
   const doctors = DB.get('doctors');
   doctors.push({
     id: 'doc_' + Date.now(),
-    name: document.getElementById('docFormName').value,
-    department: document.getElementById('docFormDept').value,
-    fee: Number(document.getElementById('docFormFee').value),
-    degree: document.getElementById('docFormDegree').value,
-    chamberRoom: document.getElementById('docFormRoom').value,
+    name: nameInput ? nameInput.value : 'Dr. New',
+    department: deptInput ? deptInput.value : 'Medicine',
+    fee: feeInput ? Number(feeInput.value) : 1000,
+    degree: degreeInput ? degreeInput.value : 'MBBS',
+    chamberRoom: roomInput ? roomInput.value : 'Room 101',
     active: true,
-    timeSlots: ['05:00 PM', '05:30 PM', '06:00 PM', '06:30 PM', '07:00 PM']
+    timeSlots: ['05:00 PM', '05:30 PM', '06:00 PM']
   });
   DB.set('doctors', doctors);
   closeModal('doctorModal');
@@ -624,11 +755,13 @@ function handleSaveDoctor(e) {
 }
 
 function renderAdminLedger() {
-  const methodFilter = document.getElementById('filterPaymentMethod').value;
+  const filterEl = document.getElementById('filterPaymentMethod');
+  const methodFilter = filterEl ? filterEl.value : 'ALL';
   let transactions = DB.get('transactions');
   if (methodFilter !== 'ALL') transactions = transactions.filter(t => t.method === methodFilter);
 
   const tbody = document.getElementById('adminLedgerTableBody');
+  if (!tbody) return;
   tbody.innerHTML = '';
 
   transactions.forEach(t => {
@@ -646,7 +779,7 @@ function renderAdminLedger() {
   });
 }
 
-// ================= 7. PRESCRIPTION PAD VIEWER =================
+// ================= PRESCRIPTION VIEWER =================
 function viewPrescriptionByAppointment(aptId) {
   const rx = DB.get('prescriptions').find(p => p.appointmentId === aptId);
   if (!rx) {
@@ -655,6 +788,8 @@ function viewPrescriptionByAppointment(aptId) {
   }
 
   const container = document.getElementById('printablePrescriptionContent');
+  if (!container) return;
+
   let medRows = rx.medicines.map((m, i) => `
     <tr class="border-b border-slate-100">
       <td class="py-2 font-bold text-slate-800 text-xs">${i + 1}. ${m.name}</td>
@@ -674,7 +809,7 @@ function viewPrescriptionByAppointment(aptId) {
         <p class="text-xs text-slate-500">Date: ${rx.date}</p>
       </div>
     </div>
-    <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 mb-4 flex justify-between text-xs">
+    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 mb-4 flex justify-between text-xs">
       <div><strong>Patient:</strong> ${rx.patientName}</div>
       <div><strong>BP:</strong> ${rx.vitals.bp}</div>
       <div><strong>Pulse:</strong> ${rx.vitals.pulse} bpm</div>
@@ -690,16 +825,198 @@ function viewPrescriptionByAppointment(aptId) {
     </div>
   `;
 
-  document.getElementById('viewPrescriptionModal').classList.remove('hidden');
+  const modal = document.getElementById('viewPrescriptionModal');
+  if (modal) modal.classList.remove('hidden');
 }
 
 function closeModal(modalId) {
-  document.getElementById(modalId).classList.add('hidden');
+  const modal = document.getElementById(modalId);
+  if (modal) modal.classList.add('hidden');
 }
 
-// ================= 8. STARTUP =================
+// ================= APP BOOT =================
 window.addEventListener('DOMContentLoaded', () => {
   initDatabase();
-  // Always starts on the Welcome Screen!
   showScreen('welcomeScreen');
 });
+function showToast(message, type = 'success') {
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
+
+  const toast = document.createElement('div');
+  const isSuccess = type === 'success';
+  
+  toast.className = `pointer-events-auto flex items-center space-x-3 px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold text-white transition-all transform translate-y-2 opacity-0 ${
+    isSuccess ? 'bg-emerald-600 shadow-emerald-600/20' : 'bg-rose-600 shadow-rose-600/20'
+  }`;
+
+  toast.innerHTML = `
+    <i class="fa-solid ${isSuccess ? 'fa-circle-check' : 'fa-triangle-exclamation'} text-sm"></i>
+    <span>${message}</span>
+  `;
+
+  container.appendChild(toast);
+
+  // Animate in
+  setTimeout(() => {
+    toast.classList.remove('translate-y-2', 'opacity-0');
+  }, 10);
+
+  // Remove after 3 seconds
+  setTimeout(() => {
+    toast.classList.add('translate-y-2', 'opacity-0');
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+function showScreen(screenId) {
+  document.querySelectorAll('.app-screen').forEach(s => {
+    s.classList.add('hidden');
+  });
+  
+  const target = document.getElementById(screenId);
+  if (target) {
+    target.classList.remove('hidden');
+    // Trigger smooth fade-in frame
+    setTimeout(() => {
+      target.style.opacity = '1';
+      target.style.transform = 'scale(1)';
+    }, 10);
+  }
+  window.scrollTo(0, 0);
+
+  const navGuest = document.getElementById('navGuestArea');
+  const navUser = document.getElementById('navUserArea');
+
+  if (currentUser && navGuest && navUser) {
+    navGuest.classList.add('hidden');
+    navUser.classList.remove('hidden');
+    const nameEl = document.getElementById('navUserName');
+    const roleEl = document.getElementById('navUserRole');
+    if (nameEl) nameEl.innerText = currentUser.name;
+    if (roleEl) roleEl.innerText = currentUser.role.toUpperCase();
+  } else if (navGuest && navUser) {
+    navGuest.classList.remove('hidden');
+    navUser.classList.add('hidden');
+  }
+}
+function toggleDarkMode() {
+  const htmlEl = document.documentElement;
+  const iconEl = document.getElementById('darkModeIcon');
+  
+  htmlEl.classList.toggle('dark');
+  const isDark = htmlEl.classList.contains('dark');
+  
+  // Save preference in localStorage
+  localStorage.setItem('hms_theme', isDark ? 'dark' : 'light');
+  
+  if (iconEl) {
+    iconEl.className = isDark ? 'fa-solid fa-sun text-xs text-amber-400' : 'fa-solid fa-moon text-xs text-slate-600';
+  }
+}
+
+// Check saved theme preference on app load
+window.addEventListener('DOMContentLoaded', () => {
+  const savedTheme = localStorage.getItem('hms_theme');
+  if (savedTheme === 'dark') {
+    document.documentElement.classList.add('dark');
+    const iconEl = document.getElementById('darkModeIcon');
+    if (iconEl) iconEl.className = 'fa-solid fa-sun text-xs text-amber-400';
+  }
+});
+
+async function handlePatientRegistration(event) {
+  event.preventDefault();
+
+  const form = document.getElementById("registerForm");
+  const message = document.getElementById("registerMessage");
+  const button = form.querySelector('button[type="submit"]');
+
+  const name = document.getElementById("regName").value.trim();
+  const email = document.getElementById("regEmail").value.trim();
+  const phone = document.getElementById("regPhone").value.trim();
+  const dob = document.getElementById("regDob").value;
+  const gender = document.getElementById("regGender").value;
+  const bloodGroup = document.getElementById("regBloodGroup").value;
+  const password = document.getElementById("regPassword").value;
+  const confirmPassword =
+    document.getElementById("regConfirmPassword").value;
+
+  message.className = "text-sm text-center text-red-600";
+
+  if (password !== confirmPassword) {
+    message.textContent = "Passwords do not match.";
+    return;
+  }
+
+  if (password.length < 8) {
+    message.textContent = "Password must contain at least 8 characters.";
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = "Creating your account...";
+  message.className = "text-sm text-center text-cyan-600";
+
+  try {
+    const result = await auth.createUserWithEmailAndPassword(
+      email,
+      password
+    );
+
+    const user = result.user;
+    await user.sendEmailVerification();
+
+    await db.collection("users").doc(user.uid).set({
+      name: name,
+      email: user.email,
+      phone: phone,
+      dob: dob,
+      gender: gender,
+      bloodGroup: bloodGroup,
+      role: "patient",
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    await user.updateProfile({
+      displayName: name
+    });
+
+    message.textContent = "Patient account created successfully!";
+    message.className = "text-sm text-center text-green-600";
+
+    form.reset();
+
+    // Return to login after signing out the new account.
+    await auth.signOut();
+
+    setTimeout(() => {
+      showScreen("loginScreen");
+    }, 1500);
+
+  } catch (error) {
+    console.error("Firebase registration error:", error);
+
+    message.className = "text-sm text-center text-red-600";
+
+    if (error.code === "auth/email-already-in-use") {
+      message.textContent = "This email is already registered.";
+    } else if (error.code === "permission-denied") {
+      message.textContent = "Firestore permission denied. Check your rules.";
+    } else {
+      message.textContent = error.message;
+    }
+  } finally {
+    button.disabled = false;
+  }
+}
+
+// Connect the registration form
+const patientRegistrationForm =
+  document.getElementById("registerForm");
+
+if (patientRegistrationForm) {
+  patientRegistrationForm.addEventListener(
+    "submit",
+    handlePatientRegistration
+  );
+}

@@ -463,19 +463,26 @@
       return;
     }
 
-    if (action === "doctor") {
-      const doctorRegistration =
-        document.getElementById("doctorRegisterScreen");
+    
+if (action === "doctor") {
 
-      if (doctorRegistration) {
-        window.showScreen("doctorRegisterScreen");
-      } else {
-        alert(
-          "Doctor registration is not connected yet. Admin invitation verification must be configured first."
-        );
-      }
-      return;
-    }
+  if (
+    typeof window.openDoctorRegistration === "function"
+  ) {
+
+    window.openDoctorRegistration();
+
+  } else {
+
+    alert(
+      "Doctor registration module is not loaded."
+    );
+
+  }
+
+  return;
+}
+
 
     if (action === "appointment") {
       // Appointment booking requires a patient login.
